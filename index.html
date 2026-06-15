@@ -670,6 +670,10 @@
     }
 
     function playTone(frequency, durationSeconds, volume) {
+      if (!Number.isFinite(volume) || volume <= 0) {
+        return;
+      }
+
       const context = ensureAudioContext();
 
       if (!context) {
