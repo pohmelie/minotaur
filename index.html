@@ -612,6 +612,15 @@
       exerciseName: document.getElementById("exerciseName"),
     };
 
+    const inputEls = [
+      els.targetTime,
+      els.thrusterWeight,
+      els.snatchPullWeight,
+      els.highPullWeight,
+      els.gorillaWeight,
+      els.deadLiftWeight,
+    ];
+
     const state = {
       schedule: [],
       targetScheduleSeconds: 0,
@@ -695,6 +704,14 @@
       state.preStartRemaining = 0;
     }
 
+    function syncInputAvailability() {
+      const locked = state.running || state.preStartActive || state.completed || state.elapsedBeforeStart > 0;
+
+      for (const input of inputEls) {
+        input.disabled = locked;
+      }
+    }
+
     function getElapsedSeconds() {
       if (state.running) {
         return state.elapsedBeforeStart + (Date.now() - state.startedAt) / 1000;
@@ -736,6 +753,7 @@
     function setStatus(running, completed = false) {
       state.running = running;
       state.completed = completed;
+      syncInputAvailability();
 
       if (state.preStartActive) {
         els.startButton.textContent = String(state.preStartRemaining);
