@@ -897,7 +897,7 @@
         els.gorillaWeight,
         els.deadLiftWeight,
       ].forEach((input) => {
-        input.addEventListener("change", () => {
+        input.addEventListener("input", () => {
           if (!state.running) {
             rebuildSchedule();
           }
