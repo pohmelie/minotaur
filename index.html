@@ -574,6 +574,13 @@
                 <input id="deadLiftWeight" type="number" min="0" step="0.25" value="1" inputmode="decimal" />
               </div>
             </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+              <div>
+                <label for="tickVolume">Tick volume</label>
+                <input id="tickVolume" type="range" min="0" max="100" step="1" value="5" />
+              </div>
+            </div>
           </div>
         </details>
 
@@ -598,6 +605,7 @@
 
     const els = {
       targetTime: document.getElementById("targetTime"),
+      tickVolume: document.getElementById("tickVolume"),
       thrusterWeight: document.getElementById("thrusterWeight"),
       snatchPullWeight: document.getElementById("snatchPullWeight"),
       highPullWeight: document.getElementById("highPullWeight"),
@@ -635,7 +643,65 @@
       preStartTimerId: null,
       currentIndex: 0,
       currentElapsed: 0,
+      audioActionIndex: -1,
+      audioCountdownSecond: null,
     };
+
+    let audioContext = null;
+
+    function ensureAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) {
+        return null;
+      }
+
+      if (!audioContext) {
+        audioContext = new AudioContextClass();
+      }
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      return audioContext;
+    }
+
+    function playTone(frequency, durationSeconds, volume) {
+      const context = ensureAudioContext();
+
+      if (!context) {
+        return;
+      }
+
+      const oscillator = context.createOscillator();
+      const gainNode = context.createGain();
+      const startTime = context.currentTime;
+
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+
+      gainNode.gain.setValueAtTime(0.0001, startTime);
+      gainNode.gain.exponentialRampToValueAtTime(volume, startTime + 0.01);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSeconds);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(context.destination);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + durationSeconds + 0.02);
+    }
+
+    function readTickVolume() {
+      return clampNumber(els.tickVolume.value, 5) / 100;
+    }
+
+    function playShortTick() {
+      playTone(1260, 0.05, readTickVolume());
+    }
+
+    function playLongTick() {
+      playTone(820, 0.13, readTickVolume() * 1.2);
+    }
 
     function clampNumber(value, fallback = 0) {
       const parsed = Number.parseFloat(value);
@@ -693,6 +759,8 @@
       state.schedule = actions;
       state.targetScheduleSeconds = targetSeconds;
       state.totalScheduleSeconds = actions.reduce((sum, action) => sum + action.targetTimeSeconds, 0);
+      state.audioActionIndex = -1;
+      state.audioCountdownSecond = null;
 
       updateDisplay(0);
     }
@@ -799,12 +867,27 @@
       const exerciseTotal = current.action?.targetTimeSeconds || 0;
       const exerciseElapsed = Math.max(0, Math.min(current.elapsedInAction, exerciseTotal));
       const exerciseLeft = Math.max(0, exerciseTotal - current.elapsedInAction);
+      const countdownSecond = Math.floor(exerciseLeft);
 
       els.exerciseTotalDisplay.textContent = formatTime(totalElapsed);
       els.totalTimeDisplay.textContent = formatTime(state.targetScheduleSeconds);
       els.remainingLarge.textContent = formatTime(exerciseLeft);
       els.roundTimeDisplay.textContent = formatTime(exerciseTotal);
       els.exerciseName.textContent = current.action ? `${current.action.label} ${current.action.reps}` : "Complete";
+
+      if (state.running) {
+        if (current.index !== state.audioActionIndex) {
+          playLongTick();
+
+          state.audioActionIndex = current.index;
+          state.audioCountdownSecond = null;
+        }
+
+        if (countdownSecond > 0 && countdownSecond <= 5 && countdownSecond !== state.audioCountdownSecond) {
+          playShortTick();
+          state.audioCountdownSecond = countdownSecond;
+        }
+      }
 
       if (!state.running && !state.completed) {
         els.remainingLarge.textContent = formatTime(exerciseLeft);
@@ -829,10 +912,12 @@
         return;
       }
 
+      ensureAudioContext();
       clearPreStartCountdown();
       state.preStartActive = true;
       state.preStartRemaining = 5;
       setStatus(false);
+      playShortTick();
 
       state.preStartTimerId = setInterval(() => {
         state.preStartRemaining -= 1;
@@ -847,6 +932,7 @@
           return;
         }
 
+        playShortTick();
         setStatus(false);
       }, 1000);
     }
@@ -859,6 +945,7 @@
       state.elapsedBeforeStart = getElapsedSeconds();
       clearInterval(state.timerId);
       state.timerId = null;
+      state.audioCountdownSecond = null;
       setStatus(false);
       updateDisplay(state.elapsedBeforeStart);
     }
@@ -867,6 +954,7 @@
       state.elapsedBeforeStart = state.totalScheduleSeconds;
       clearInterval(state.timerId);
       state.timerId = null;
+      state.audioCountdownSecond = null;
       setStatus(false, true);
       updateDisplay(state.totalScheduleSeconds);
     }
@@ -880,6 +968,8 @@
       state.currentIndex = 0;
       state.currentElapsed = 0;
       state.completed = false;
+      state.audioActionIndex = -1;
+      state.audioCountdownSecond = null;
       setStatus(false, false);
       if (rebuild) {
         rebuildSchedule();
