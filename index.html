@@ -618,9 +618,12 @@
       totalScheduleSeconds: 0,
       running: false,
       completed: false,
+      preStartActive: false,
+      preStartRemaining: 0,
       startedAt: 0,
       elapsedBeforeStart: 0,
       timerId: null,
+      preStartTimerId: null,
       currentIndex: 0,
       currentElapsed: 0,
     };
@@ -672,6 +675,7 @@
     }
 
     function rebuildSchedule() {
+      clearPreStartCountdown();
       const targetMinutes = Math.max(1, clampNumber(els.targetTime.value, 20));
       const targetSeconds = Math.round(targetMinutes * 60);
       const weights = readWeights();
@@ -682,6 +686,13 @@
       state.totalScheduleSeconds = actions.reduce((sum, action) => sum + action.targetTimeSeconds, 0);
 
       updateDisplay(0);
+    }
+
+    function clearPreStartCountdown() {
+      clearInterval(state.preStartTimerId);
+      state.preStartTimerId = null;
+      state.preStartActive = false;
+      state.preStartRemaining = 0;
     }
 
     function getElapsedSeconds() {
@@ -725,6 +736,13 @@
     function setStatus(running, completed = false) {
       state.running = running;
       state.completed = completed;
+
+      if (state.preStartActive) {
+        els.startButton.textContent = String(state.preStartRemaining);
+        els.startButton.classList.remove("start-running");
+        els.startButton.classList.add("start-idle");
+        return;
+      }
 
       if (completed) {
         els.startButton.textContent = state.elapsedBeforeStart > 0 ? "Resume" : "Start";
@@ -789,13 +807,30 @@
         resetSession(false);
       }
 
-      if (!state.running) {
-        state.startedAt = Date.now();
-        setStatus(true);
-        clearInterval(state.timerId);
-        state.timerId = setInterval(tick, 100);
-        tick();
+      if (state.running || state.preStartActive) {
+        return;
       }
+
+      clearPreStartCountdown();
+      state.preStartActive = true;
+      state.preStartRemaining = 5;
+      setStatus(false);
+
+      state.preStartTimerId = setInterval(() => {
+        state.preStartRemaining -= 1;
+
+        if (state.preStartRemaining <= 0) {
+          clearPreStartCountdown();
+          state.startedAt = Date.now();
+          setStatus(true);
+          clearInterval(state.timerId);
+          state.timerId = setInterval(tick, 100);
+          tick();
+          return;
+        }
+
+        setStatus(false);
+      }, 1000);
     }
 
     function pauseSession() {
@@ -821,6 +856,7 @@
     function resetSession(rebuild = true) {
       clearInterval(state.timerId);
       state.timerId = null;
+      clearPreStartCountdown();
       state.startedAt = 0;
       state.elapsedBeforeStart = 0;
       state.currentIndex = 0;
@@ -852,6 +888,13 @@
     }
 
     els.startButton.addEventListener("click", () => {
+      if (state.preStartActive) {
+        clearPreStartCountdown();
+        setStatus(false, false);
+        updateDisplay(state.elapsedBeforeStart);
+        return;
+      }
+
       if (state.running) {
         pauseSession();
       } else {
