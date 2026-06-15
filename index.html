@@ -702,11 +702,11 @@
     }
 
     function playShortTick() {
-      playTone(1260, 0.05, readTickVolume());
+      playTone(820, 0.05, readTickVolume());
     }
 
     function playLongTick() {
-      playTone(820, 0.13, readTickVolume() * 1.2);
+      playTone(1260, 0.13, readTickVolume() * 1.2);
     }
 
     function clampNumber(value, fallback = 0) {
@@ -937,9 +937,12 @@
 
           state.audioActionIndex = current.index;
           state.audioCountdownSecond = null;
-        }
-
-        if (countdownSecond > 0 && countdownSecond <= 5 && countdownSecond !== state.audioCountdownSecond) {
+        } else if (
+          current.elapsedInAction >= 1
+          && countdownSecond > 0
+          && countdownSecond <= 5
+          && countdownSecond !== state.audioCountdownSecond
+        ) {
           playShortTick();
           state.audioCountdownSecond = countdownSecond;
         }
