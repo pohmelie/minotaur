@@ -629,6 +629,8 @@
       els.deadLiftWeight,
     ];
 
+    const sessionSetupStorageKey = "minotaur.sessionSetup";
+
     const state = {
       schedule: [],
       targetScheduleSeconds: 0,
@@ -706,6 +708,56 @@
     function clampNumber(value, fallback = 0) {
       const parsed = Number.parseFloat(value);
       return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    function getSessionSetupValues() {
+      return {
+        targetTime: String(els.targetTime.value),
+        tickVolume: String(els.tickVolume.value),
+        thrusterWeight: String(els.thrusterWeight.value),
+        snatchPullWeight: String(els.snatchPullWeight.value),
+        highPullWeight: String(els.highPullWeight.value),
+        gorillaWeight: String(els.gorillaWeight.value),
+        deadLiftWeight: String(els.deadLiftWeight.value),
+      };
+    }
+
+    function saveSessionSetupValues() {
+      try {
+        localStorage.setItem(sessionSetupStorageKey, JSON.stringify(getSessionSetupValues()));
+      } catch {
+        // Ignore storage failures in restricted contexts.
+      }
+    }
+
+    function loadSessionSetupValues() {
+      try {
+        const stored = localStorage.getItem(sessionSetupStorageKey);
+
+        if (!stored) {
+          return;
+        }
+
+        const parsed = JSON.parse(stored);
+
+        if (parsed && typeof parsed === "object") {
+          if (parsed.targetTime != null) els.targetTime.value = parsed.targetTime;
+          if (parsed.tickVolume != null) els.tickVolume.value = parsed.tickVolume;
+          if (parsed.thrusterWeight != null) els.thrusterWeight.value = parsed.thrusterWeight;
+          if (parsed.snatchPullWeight != null) els.snatchPullWeight.value = parsed.snatchPullWeight;
+          if (parsed.highPullWeight != null) els.highPullWeight.value = parsed.highPullWeight;
+          if (parsed.gorillaWeight != null) els.gorillaWeight.value = parsed.gorillaWeight;
+          if (parsed.deadLiftWeight != null) els.deadLiftWeight.value = parsed.deadLiftWeight;
+        }
+      } catch {
+        try {
+          localStorage.removeItem(sessionSetupStorageKey);
+        } catch {
+          // Ignore storage cleanup failures.
+        }
+
+        // Ignore malformed stored data and keep defaults.
+      }
     }
 
     function formatTime(seconds) {
@@ -988,11 +1040,15 @@
         els.deadLiftWeight,
       ].forEach((input) => {
         input.addEventListener("input", () => {
+          saveSessionSetupValues();
+
           if (!state.running) {
             rebuildSchedule();
           }
         });
       });
+
+      els.tickVolume.addEventListener("input", saveSessionSetupValues);
     }
 
     els.startButton.addEventListener("click", () => {
@@ -1011,6 +1067,7 @@
     });
     els.resetButton.addEventListener("click", () => resetSession(true));
 
+    loadSessionSetupValues();
     wireInputs();
     rebuildSchedule();
     setStatus(false, false);
