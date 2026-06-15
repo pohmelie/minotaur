@@ -1016,11 +1016,12 @@
       const exerciseElapsed = Math.max(0, Math.min(current.elapsedInAction, exerciseTotal));
       const exerciseLeft = Math.max(0, exerciseTotal - current.elapsedInAction);
       const countdownSecond = Math.ceil(exerciseLeft);
+      const remainingDisplay = formatTime(exerciseLeft, true);
 
       els.exerciseTotalDisplay.textContent = formatTime(totalElapsed);
       els.totalTimeDisplay.textContent = formatTime(state.targetScheduleSeconds);
-      els.remainingLarge.textContent = formatTime(exerciseLeft, true);
-      els.roundTimeDisplay.textContent = formatTime(exerciseTotal);
+      els.remainingLarge.textContent = remainingDisplay;
+      els.roundTimeDisplay.textContent = remainingDisplay;
       els.exerciseName.textContent = current.action ? `${current.action.label} ${current.action.reps}` : "Complete";
 
       if (state.running) {
@@ -1043,8 +1044,8 @@
       }
 
       if (!state.running && !state.completed) {
-        els.remainingLarge.textContent = formatTime(exerciseLeft, true);
-        els.roundTimeDisplay.textContent = formatTime(exerciseTotal);
+        els.remainingLarge.textContent = remainingDisplay;
+        els.roundTimeDisplay.textContent = remainingDisplay;
       }
 
       if (state.running && boundedElapsed >= state.totalScheduleSeconds) {
