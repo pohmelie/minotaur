@@ -1,6 +1,7 @@
+import math
 from enum import StrEnum
-from math import floor
 
+import pytest
 from pydantic import BaseModel
 
 
@@ -28,7 +29,7 @@ print(f"{total_count_weighted = }")
 class ActionTimer(BaseModel):
     exercise: Exercise
     reps: int
-    target_time_seconds: int
+    target_time_seconds: float
 
 
 def build_actions(target_time_seconds: int):
@@ -39,11 +40,17 @@ def build_actions(target_time_seconds: int):
             action = ActionTimer(
                 exercise=exercise,
                 reps=reps,
-                target_time_seconds=floor(exercise_weights[exercise] * reps * target_time_per_weight),
+                target_time_seconds=exercise_weights[exercise] * reps * target_time_per_weight,
             )
             actions.append(action)
     return actions
 
 
-for a in build_actions(20 * 60):
-    print(a)
+@pytest.fixture
+def actions():
+    return build_actions(20 * 60)
+
+
+def test_sum(actions: list[ActionTimer]):
+    total_time = sum(action.target_time_seconds for action in actions)
+    assert math.isclose(total_time, 20 * 60, abs_tol=0.1), f"{total_time = }"

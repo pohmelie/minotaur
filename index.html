@@ -797,7 +797,7 @@
             exercise: exercise.key,
             label: exercise.label,
             reps,
-            targetTimeSeconds: Math.floor(weights[exercise.key] * reps * targetTimePerWeight),
+            targetTimeSeconds: weights[exercise.key] * reps * targetTimePerWeight,
           });
         }
       }
@@ -844,7 +844,6 @@
     }
 
     function locateCurrentAction(elapsedSeconds) {
-      const flooredElapsed = Math.floor(elapsedSeconds);
       let cursor = 0;
 
       for (let index = 0; index < state.schedule.length; index += 1) {
@@ -852,13 +851,13 @@
         const start = cursor;
         const end = cursor + action.targetTimeSeconds;
 
-        if (flooredElapsed < end || (index === state.schedule.length - 1 && flooredElapsed >= end)) {
+        if (elapsedSeconds < end || (index === state.schedule.length - 1 && elapsedSeconds >= end)) {
           return {
             index,
             action,
             start,
             end,
-            elapsedInAction: Math.max(0, Math.min(flooredElapsed - start, action.targetTimeSeconds)),
+            elapsedInAction: Math.max(0, Math.min(elapsedSeconds - start, action.targetTimeSeconds)),
           };
         }
 
@@ -919,11 +918,11 @@
 
       const boundedElapsed = Math.min(Math.max(0, elapsedSeconds), state.totalScheduleSeconds);
       const current = locateCurrentAction(boundedElapsed);
-      const totalElapsed = Math.min(Math.floor(boundedElapsed), state.totalScheduleSeconds);
+      const totalElapsed = Math.min(boundedElapsed, state.totalScheduleSeconds);
       const exerciseTotal = current.action?.targetTimeSeconds || 0;
       const exerciseElapsed = Math.max(0, Math.min(current.elapsedInAction, exerciseTotal));
       const exerciseLeft = Math.max(0, exerciseTotal - current.elapsedInAction);
-      const countdownSecond = Math.floor(exerciseLeft);
+      const countdownSecond = Math.ceil(exerciseLeft);
 
       els.exerciseTotalDisplay.textContent = formatTime(totalElapsed);
       els.totalTimeDisplay.textContent = formatTime(state.targetScheduleSeconds);
