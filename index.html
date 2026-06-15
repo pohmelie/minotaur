@@ -786,7 +786,7 @@
       els.totalTimeDisplay.textContent = formatTime(state.targetScheduleSeconds);
       els.remainingLarge.textContent = formatTime(exerciseLeft);
       els.roundTimeDisplay.textContent = formatTime(exerciseTotal);
-      els.exerciseName.textContent = current.action ? `${current.action.label} ${current.action.reps} reps` : "Complete";
+      els.exerciseName.textContent = current.action ? `${current.action.label} ${current.action.reps}` : "Complete";
 
       if (!state.running && !state.completed) {
         els.remainingLarge.textContent = formatTime(exerciseLeft);
