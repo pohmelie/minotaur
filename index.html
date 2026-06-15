@@ -580,6 +580,10 @@
                 <label for="tickVolume">Tick volume</label>
                 <input id="tickVolume" type="range" min="0" max="100" step="1" value="5" />
               </div>
+              <div>
+                <label for="voiceVolume">Voice volume</label>
+                <input id="voiceVolume" type="range" min="0" max="100" step="1" value="100" />
+              </div>
             </div>
           </div>
         </details>
@@ -606,6 +610,7 @@
     const els = {
       targetTime: document.getElementById("targetTime"),
       tickVolume: document.getElementById("tickVolume"),
+      voiceVolume: document.getElementById("voiceVolume"),
       thrusterWeight: document.getElementById("thrusterWeight"),
       snatchPullWeight: document.getElementById("snatchPullWeight"),
       highPullWeight: document.getElementById("highPullWeight"),
@@ -627,6 +632,7 @@
       els.highPullWeight,
       els.gorillaWeight,
       els.deadLiftWeight,
+      els.voiceVolume,
     ];
 
     const sessionSetupStorageKey = "minotaur.sessionSetup";
@@ -648,6 +654,7 @@
       audioActionIndex: -1,
       audioCountdownSecond: null,
       lastShortTickAt: 0,
+      speechSpokenIndex: -1,
     };
 
     let audioContext = null;
@@ -717,6 +724,79 @@
       playTone(1260, 0.13, readTickVolume() * 1.2);
     }
 
+    function readVoiceVolume() {
+      return clampNumber(els.voiceVolume.value, 100) / 100;
+    }
+
+    function cancelSpeechAnnouncement() {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function pickSpeechVoice() {
+      if (!window.speechSynthesis || typeof window.speechSynthesis.getVoices !== "function") {
+        return null;
+      }
+
+      const voices = window.speechSynthesis.getVoices();
+
+      return (
+        voices.find((voice) => voice.name === "English (America)+female1")
+        || voices.find((voice) => voice.lang === "en-US")
+        || voices.find((voice) => voice.lang?.toLowerCase().startsWith("en"))
+        || voices[0]
+        || null
+      );
+    }
+
+    function speakExercise(action) {
+      if (!action || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") {
+        return;
+      }
+
+      const voiceVolume = readVoiceVolume();
+
+      if (voiceVolume <= 0) {
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(`${action.label} ${action.reps}`);
+      const selectedVoice = pickSpeechVoice();
+
+      utterance.lang = selectedVoice?.lang || "en-US";
+      if (selectedVoice) {
+        try {
+          utterance.voice = selectedVoice;
+        } catch {
+          // Some environments expose voice-like objects that cannot be assigned directly.
+        }
+      }
+      utterance.rate = 0.8;
+      utterance.pitch = 1;
+      utterance.volume = voiceVolume;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function queueSpeechAnnouncement(current) {
+      if (!state.running || state.completed || !current.action) {
+        return;
+      }
+
+      if (current.index === state.speechSpokenIndex) {
+        return;
+      }
+
+      if (current.elapsedInAction < 0.5) {
+        return;
+      }
+
+      speakExercise(current.action);
+      state.speechSpokenIndex = current.index;
+    }
+
     function clampNumber(value, fallback = 0) {
       const parsed = Number.parseFloat(value);
       return Number.isFinite(parsed) ? parsed : fallback;
@@ -726,6 +806,7 @@
       return {
         targetTime: String(els.targetTime.value),
         tickVolume: String(els.tickVolume.value),
+        voiceVolume: String(els.voiceVolume.value),
         thrusterWeight: String(els.thrusterWeight.value),
         snatchPullWeight: String(els.snatchPullWeight.value),
         highPullWeight: String(els.highPullWeight.value),
@@ -755,6 +836,7 @@
         if (parsed && typeof parsed === "object") {
           if (parsed.targetTime != null) els.targetTime.value = parsed.targetTime;
           if (parsed.tickVolume != null) els.tickVolume.value = parsed.tickVolume;
+          if (parsed.voiceVolume != null) els.voiceVolume.value = parsed.voiceVolume;
           if (parsed.thrusterWeight != null) els.thrusterWeight.value = parsed.thrusterWeight;
           if (parsed.snatchPullWeight != null) els.snatchPullWeight.value = parsed.snatchPullWeight;
           if (parsed.highPullWeight != null) els.highPullWeight.value = parsed.highPullWeight;
@@ -815,6 +897,7 @@
 
     function rebuildSchedule() {
       clearPreStartCountdown();
+      cancelSpeechAnnouncement();
       const targetMinutes = Math.max(1, clampNumber(els.targetTime.value, 20));
       const targetSeconds = Math.round(targetMinutes * 60);
       const weights = readWeights();
@@ -826,6 +909,7 @@
       state.audioActionIndex = -1;
       state.audioCountdownSecond = null;
       state.lastShortTickAt = 0;
+      state.speechSpokenIndex = -1;
 
       updateDisplay(0);
     }
@@ -954,6 +1038,8 @@
           playShortTick();
           state.audioCountdownSecond = countdownSecond;
         }
+
+        queueSpeechAnnouncement(current);
       }
 
       if (!state.running && !state.completed) {
@@ -980,6 +1066,7 @@
       }
 
       ensureAudioContext();
+      cancelSpeechAnnouncement();
       clearPreStartCountdown();
       state.preStartActive = true;
       state.preStartRemaining = 5;
@@ -1014,6 +1101,7 @@
       state.timerId = null;
       state.audioCountdownSecond = null;
       state.lastShortTickAt = 0;
+      cancelSpeechAnnouncement();
       setStatus(false);
       updateDisplay(state.elapsedBeforeStart);
     }
@@ -1024,6 +1112,7 @@
       state.timerId = null;
       state.audioCountdownSecond = null;
       state.lastShortTickAt = 0;
+      cancelSpeechAnnouncement();
       setStatus(false, true);
       updateDisplay(state.totalScheduleSeconds);
     }
@@ -1032,6 +1121,7 @@
       clearInterval(state.timerId);
       state.timerId = null;
       clearPreStartCountdown();
+      cancelSpeechAnnouncement();
       state.startedAt = 0;
       state.elapsedBeforeStart = 0;
       state.currentIndex = 0;
@@ -1040,6 +1130,7 @@
       state.audioActionIndex = -1;
       state.audioCountdownSecond = null;
       state.lastShortTickAt = 0;
+      state.speechSpokenIndex = -1;
       setStatus(false, false);
       if (rebuild) {
         rebuildSchedule();
@@ -1056,6 +1147,7 @@
         els.highPullWeight,
         els.gorillaWeight,
         els.deadLiftWeight,
+        els.voiceVolume,
       ].forEach((input) => {
         input.addEventListener("input", () => {
           saveSessionSetupValues();
@@ -1072,6 +1164,7 @@
     els.startButton.addEventListener("click", () => {
       if (state.preStartActive) {
         clearPreStartCountdown();
+        cancelSpeechAnnouncement();
         setStatus(false, false);
         updateDisplay(state.elapsedBeforeStart);
         return;
