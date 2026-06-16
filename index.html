@@ -632,7 +632,6 @@
       els.highPullWeight,
       els.gorillaWeight,
       els.deadLiftWeight,
-      els.voiceVolume,
     ];
 
     const sessionSetupStorageKey = "minotaur.sessionSetup";
@@ -1148,7 +1147,6 @@
         els.highPullWeight,
         els.gorillaWeight,
         els.deadLiftWeight,
-        els.voiceVolume,
       ].forEach((input) => {
         input.addEventListener("input", () => {
           saveSessionSetupValues();
@@ -1160,6 +1158,7 @@
       });
 
       els.tickVolume.addEventListener("input", saveSessionSetupValues);
+      els.voiceVolume.addEventListener("input", saveSessionSetupValues);
     }
 
     els.startButton.addEventListener("click", () => {
