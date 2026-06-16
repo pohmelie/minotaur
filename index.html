@@ -652,7 +652,6 @@
       currentElapsed: 0,
       audioActionIndex: -1,
       audioCountdownSecond: null,
-      lastShortTickAt: 0,
       speechSpokenIndex: -1,
     };
 
@@ -709,13 +708,6 @@
     }
 
     function playShortTick() {
-      const now = Date.now();
-
-      if (now - state.lastShortTickAt < 1000) {
-        return;
-      }
-
-      state.lastShortTickAt = now;
       playTone(820, 0.05, readTickVolume());
     }
 
@@ -907,7 +899,6 @@
       state.totalScheduleSeconds = actions.reduce((sum, action) => sum + action.targetTimeSeconds, 0);
       state.audioActionIndex = -1;
       state.audioCountdownSecond = null;
-      state.lastShortTickAt = 0;
       state.speechSpokenIndex = -1;
 
       updateDisplay(0);
@@ -1100,7 +1091,6 @@
       clearInterval(state.timerId);
       state.timerId = null;
       state.audioCountdownSecond = null;
-      state.lastShortTickAt = 0;
       cancelSpeechAnnouncement();
       setStatus(false);
       updateDisplay(state.elapsedBeforeStart);
@@ -1111,7 +1101,6 @@
       clearInterval(state.timerId);
       state.timerId = null;
       state.audioCountdownSecond = null;
-      state.lastShortTickAt = 0;
       cancelSpeechAnnouncement();
       setStatus(false, true);
       updateDisplay(state.totalScheduleSeconds);
@@ -1129,7 +1118,6 @@
       state.completed = false;
       state.audioActionIndex = -1;
       state.audioCountdownSecond = null;
-      state.lastShortTickAt = 0;
       state.speechSpokenIndex = -1;
       setStatus(false, false);
       if (rebuild) {
