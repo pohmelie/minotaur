@@ -754,7 +754,13 @@
 
       window.speechSynthesis.cancel();
 
-      const utterance = new SpeechSynthesisUtterance(`${action.label} ${action.reps}`);
+      let repeats_representation;
+      if (action.reps === 1) {
+        repeats_representation = "repeat";
+      } else {
+        repeats_representation = "repeats";
+      }
+      const utterance = new SpeechSynthesisUtterance(`${action.label}, ${action.reps} ${repeats_representation}`);
       const selectedVoice = pickSpeechVoice();
 
       utterance.lang = selectedVoice?.lang || "en-US";
@@ -1013,7 +1019,7 @@
       els.totalTimeDisplay.textContent = formatTime(state.targetScheduleSeconds);
       els.remainingLarge.textContent = remainingDisplay;
       els.roundTimeDisplay.textContent = totalDisplay;
-      els.exerciseName.textContent = current.action ? `${current.action.label} ${current.action.reps}` : "Complete";
+      els.exerciseName.textContent = current.action ? `${current.action.label} (${current.action.reps})` : "Complete";
 
       if (state.running) {
         if (current.index !== state.audioActionIndex) {
