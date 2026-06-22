@@ -1028,8 +1028,7 @@
           state.audioActionIndex = current.index;
           state.audioCountdownSecond = null;
         } else if (
-          current.elapsedInAction >= 1
-          && countdownSecond > 0
+          countdownSecond > 0
           && countdownSecond <= 5
           && countdownSecond !== state.audioCountdownSecond
         ) {
